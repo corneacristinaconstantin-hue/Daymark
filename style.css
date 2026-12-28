@@ -313,3 +313,57 @@ input[type="text"] { width: 100%; min-width: 0; padding: 11px 12px; border: 1px 
     .colour-choice { min-height: 31px; padding: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .calendar-day:not(:disabled):active { transform: none; } }
+
+/* DAILY NOTES */
+.day-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+.day-note-icon {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 9px;
+    width: 9px;
+    height: 11px;
+    border: 1px solid #477e58;
+    border-radius: 2px;
+    color: #477e58;
+}
+.day-note-icon::after {
+    content: "";
+    position: absolute;
+    inset: 3px 1px auto;
+    height: 1px;
+    background: currentColor;
+    box-shadow: 0 2px currentColor;
+}
+.day-note-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+.day-note-section label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.day-note-section label .muted { font-weight: 400; }
+#day-note {
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    padding: 11px 12px;
+    border: 1px solid #d7dfd8;
+    border-radius: 9px;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+}
+#day-note::placeholder { color: #68766d; }
+#day-note:focus-visible { outline: 3px solid #6ba982; outline-offset: 2px; }
+#day-note[readonly] { background: var(--soft); }

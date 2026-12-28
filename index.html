@@ -87,11 +87,17 @@
                 <div><h2 id="day-dialog-title"></h2><p id="day-task-name" class="muted"></p></div>
                 <button type="button" class="icon-btn" data-close="day-dialog" aria-label="Close date">×</button>
             </div>
-            <div id="day-options" class="dialog-body"></div>
+            <div class="dialog-body">
+                <div id="day-options"></div>
+                <div class="day-note-section">
+                    <label for="day-note">Daily note <span class="muted">(optional)</span></label>
+                    <textarea id="day-note" rows="3" placeholder="Anything you want to remember about this day?"></textarea>
+                </div>
+            </div>
             <div class="dialog-footer">
                 <div class="footer-actions">
                     <button id="day-cancel" class="secondary-btn" type="button" data-close="day-dialog">Cancel</button>
-                    <button id="day-save" class="primary-btn" type="submit">Save activities</button>
+                    <button id="day-save" class="primary-btn" type="submit">Save day</button>
                 </div>
             </div>
         </form>
@@ -103,7 +109,7 @@
             <button type="button" class="icon-btn" data-close="archive-dialog" aria-label="Close archive">×</button>
         </div>
         <div class="dialog-body">
-            <p class="muted">Archived items keep their completion history. Restore them or permanently delete their records here.</p>
+            <p class="muted">Archived items keep their completion history and daily notes. Restore them or permanently delete their records here.</p>
             <div id="archive-list"></div>
         </div>
         <div class="dialog-footer"><div class="footer-actions"><button class="primary-btn" type="button" data-close="archive-dialog">Done</button></div></div>

@@ -34,11 +34,20 @@ function warn(message) {
 function validDates(dates) {
     return Array.isArray(dates) && dates.every(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
 }
+// Notes are optional in older saves. Keep the original storage format and key.
+function validNotes(notes) {
+    return notes === undefined || (notes !== null && typeof notes === "object" &&
+        !Array.isArray(notes) && Object.entries(notes).every(([key, note]) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(key) && typeof note === "string"));
+}
+function noteFor(task, key) {
+    return task?.notes?.[key] || "";
+}
 function validState(value) {
     return value && value.version === 1 && Array.isArray(value.tasks) &&
         value.tasks.every(t => t && typeof t.id === "string" &&
             typeof t.name === "string" && typeof t.archived === "boolean" &&
-            validDates(t.completedDates) && Array.isArray(t.categories) &&
+            validDates(t.completedDates) && validNotes(t.notes) && Array.isArray(t.categories) &&
             t.categories.every(c => c && typeof c.id === "string" &&
                 typeof c.name === "string" && typeof c.archived === "boolean" &&
                 PALETTE.some(p => p[1] === c.color) && validDates(c.completedDates)));
@@ -112,7 +121,7 @@ function toggleDate(dates, key, checked) {
     return checked ? [...new Set([...dates, key])] : dates.filter(d => d !== key);
 }
 function historyCount(task) {
-    return new Set([...task.completedDates, ...task.categories.flatMap(c => c.completedDates)]).size;
+    return new Set([...task.completedDates, ...task.categories.flatMap(c => c.completedDates), ...Object.keys(task.notes || {})]).size;
 }
 function daysText(count) {
     return count + (count === 1 ? " recorded day" : " recorded days");
@@ -179,7 +188,15 @@ function generateCalendar() {
         const dayElement = button("", "calendar-day", () => onDateClick(key));
         dayElement.dataset.date = key;
         dayElement.disabled = !task;
-        dayElement.append(el("span", "day-number", day));
+        const dayLabel = el("span", "day-label");
+        dayLabel.append(el("span", "day-number", day));
+        const hasNote = Boolean(noteFor(task, key));
+        if (hasNote) {
+            const icon = el("span", "day-note-icon");
+            icon.setAttribute("aria-hidden", "true");
+            dayLabel.append(icon);
+        }
+        dayElement.append(dayLabel);
         if (key === todayKey) {
             dayElement.classList.add("today");
             dayElement.setAttribute("aria-current", "date");
@@ -199,8 +216,8 @@ function generateCalendar() {
             dayElement.append(markers);
         }
         const description = entries.map(e => e.name + (e.archived ? " (archived)" : "")).join(", ");
-        dayElement.setAttribute("aria-label", dateLabel(key) + (description ? ": " + description : ": no activities recorded"));
-        dayElement.title = description || dateLabel(key);
+        dayElement.setAttribute("aria-label", dateLabel(key) + (description ? ": " + description : ": no activities recorded") + (hasNote ? "; note saved" : ""));
+        dayElement.title = (description || dateLabel(key)) + (hasNote ? " · Note saved" : "");
         calendarDays.append(dayElement);
     }
     renderLegend(task);
@@ -215,9 +232,8 @@ function renderLegend(task) {
         return;
     }
     const active = activeCategories(task);
-    const hasArchived = task.categories.some(c => c.archived);
-    hint.textContent = task.archived ? "Read-only history. Restore this task in Archive to resume tracking." :
-        active.length || hasArchived ? "Tap a date to see or tick its activities." : "Tap a date to mark or unmark it.";
+    hint.textContent = task.archived ? "Read-only history. Tap a date to view activities and notes." :
+        "Tap a date to mark activities or write a note.";
     const items = [];
     if (!active.length && !task.archived || task.completedDates.length) {
         items.push({ name: "Task completed", color: GENERAL_COLOUR, archived: task.archived });
@@ -228,6 +244,11 @@ function renderLegend(task) {
         label.append(dot(item.color), el("span", "", item.name + (item.archived ? " (archived)" : "")));
         legend.append(label);
     });
+    const noteLegend = el("span", "legend-item");
+    const noteIcon = el("span", "day-note-icon");
+    noteIcon.setAttribute("aria-hidden", "true");
+    noteLegend.append(noteIcon, el("span", "", "Note saved"));
+    legend.append(noteLegend);
 }
 function render() {
     renderTasks();
@@ -252,7 +273,7 @@ $("today-btn").addEventListener("click", () => {
 // TASK EDITOR — edits stay in a draft until Save is pressed.
 function openTaskEditor(id = null) {
     const existing = state.tasks.find(t => t.id === id && !t.archived);
-    draft = existing ? copy(existing) : { id: uid(), name: "", archived: false, completedDates: [], categories: [] };
+    draft = existing ? copy(existing) : { id: uid(), name: "", archived: false, completedDates: [], categories: [], notes: {} };
     draft.isNew = !existing;
     $("task-dialog-title").textContent = existing ? "Edit task" : "New task";
     $("task-name").value = draft.name;
@@ -351,7 +372,7 @@ $("task-form").addEventListener("submit", event => {
     const names = categories.filter(c => !c.archived).map(c => c.name.toLowerCase());
     if (names.some(n => !n)) return taskError("Enter a name for every active subcategory.");
     if (new Set(names).size !== names.length) return taskError("Use a different name for each active subcategory.");
-    const task = { id: draft.id, name, archived: false, completedDates: draft.completedDates, categories };
+    const task = { id: draft.id, name, archived: false, completedDates: draft.completedDates, categories, notes: draft.notes || {} };
     if (commit(next => {
         if (draft.isNew) next.tasks.push(task);
         else next.tasks = next.tasks.map(t => t.id === task.id ? task : t);
@@ -371,15 +392,7 @@ $("task-dialog").addEventListener("close", () => { draft = null; });
 // DAILY TRACKING
 function onDateClick(key) {
     const task = selectedTask();
-    if (!task) return;
-    if (!task.archived && task.categories.length === 0) {
-        commit(next => {
-            const t = next.tasks.find(t => t.id === task.id);
-            t.completedDates = toggleDate(t.completedDates, key, !t.completedDates.includes(key));
-        });
-    } else {
-        openDay(task, key);
-    }
+    if (task) openDay(task, key);
 }
 function activityOption(name, color, checked, inputKey, readonly = false) {
     const row = el(readonly ? "div" : "label", "activity-option" + (readonly ? " readonly" : ""));
@@ -424,6 +437,10 @@ function openDay(task, key) {
             history.forEach(c => options.append(activityOption(c.name, c.color, true, "", true)));
         }
     }
+    const noteInput = $("day-note");
+    noteInput.value = noteFor(task, key);
+    noteInput.readOnly = task.archived;
+    noteInput.placeholder = task.archived ? "No note saved." : "Anything you want to remember about this day?";
     $("day-save").hidden = task.archived;
     $("day-cancel").textContent = task.archived ? "Close" : "Cancel";
     $("day-dialog").showModal();
@@ -437,8 +454,12 @@ $("day-form").addEventListener("submit", event => {
     const changes = [...$("day-options").querySelectorAll("input[type=checkbox]")].map(input => ({
         id: input.dataset.activity, checked: input.checked
     }));
+    const note = $("day-note").value.trim();
     if (commit(next => {
         const t = next.tasks.find(item => item.id === taskId);
+        if (!t.notes) t.notes = {};
+        if (note) t.notes[key] = note;
+        else delete t.notes[key];
         changes.forEach(change => {
             if (change.id === "general") {
                 t.completedDates = toggleDate(t.completedDates, key, change.checked);
@@ -466,7 +487,7 @@ function restoreTask(task) {
     })) renderArchive();
 }
 function deleteTask(task) {
-    if (!confirm('Permanently delete "' + task.name + '" and all of its recorded dates? This cannot be undone.')) return;
+    if (!confirm('Permanently delete "' + task.name + '" and all of its recorded dates and daily notes? This cannot be undone.')) return;
     if (commit(next => {
         next.tasks = next.tasks.filter(t => t.id !== task.id);
         if (next.selectedId === task.id) next.selectedId = next.tasks.find(t => !t.archived)?.id ?? null;
