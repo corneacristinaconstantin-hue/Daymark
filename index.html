@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f7f5">
+    <title>Daymark - Habit Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div>
+                <h1>daymark<span>.</span></h1>
+                <p>Your little space for consistency.</p>
+            </div>
+            <button id="archive-btn" class="secondary-btn" type="button">Archive</button>
+        </header>
+
+        <p id="storage-warning" class="warning" role="alert" hidden></p>
+        <main>
+            <section class="task-section">
+                <div class="section-heading">
+                    <h2>My tasks</h2>
+                    <button id="add-task-btn" type="button">+ Add task</button>
+                </div>
+                <div id="task-list"></div>
+            </section>
+
+            <section class="calendar-section">
+                <div class="calendar-task-heading">
+                    <h2 id="calendar-task">Calendar</h2>
+                    <button id="today-btn" type="button" class="subtle-btn">Today</button>
+                </div>
+                <div class="calendar-header">
+                    <button id="prev-month" type="button" aria-label="Previous month">‹</button>
+                    <h2 id="month-year" aria-live="polite"></h2>
+                    <button id="next-month" type="button" aria-label="Next month">›</button>
+                </div>
+                <div class="calendar-grid">
+                    <div class="weekdays" aria-hidden="true">
+                        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                    </div>
+                    <div id="calendar-days"></div>
+                </div>
+                <p id="calendar-hint" class="calendar-hint"></p>
+                <div id="legend" class="legend"></div>
+            </section>
+        </main>
+        <footer><p>Small steps, every day.</p></footer>
+    </div>
+
+    <dialog id="task-dialog" aria-labelledby="task-dialog-title">
+        <form id="task-form">
+            <div class="dialog-heading">
+                <h2 id="task-dialog-title"></h2>
+                <button type="button" class="icon-btn" data-close="task-dialog" aria-label="Cancel editing">×</button>
+            </div>
+            <div class="dialog-body">
+                <label for="task-name">Task name</label>
+                <input id="task-name" type="text" maxlength="60" required placeholder="e.g. Reading" autocomplete="off">
+
+                <div class="section-heading editor-heading">
+                    <h3>Subcategories</h3>
+                    <button class="subtle-btn" type="button" id="add-category-btn">+ Add</button>
+                </div>
+                <p class="muted">Optional. Pick a name and colour for each.</p>
+                <div id="category-editor"></div>
+                <div id="draft-archived" class="draft-archived" hidden></div>
+                <p id="task-error" class="error" role="alert" hidden></p>
+            </div>
+            <div class="dialog-footer">
+                <button id="archive-task-btn" class="danger-text" type="button" hidden>Archive task</button>
+                <div class="footer-actions">
+                    <button class="secondary-btn" type="button" data-close="task-dialog">Cancel</button>
+                    <button class="primary-btn" type="submit">Save task</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="day-dialog" aria-labelledby="day-dialog-title">
+        <form id="day-form">
+            <div class="dialog-heading">
+                <div><h2 id="day-dialog-title"></h2><p id="day-task-name" class="muted"></p></div>
+                <button type="button" class="icon-btn" data-close="day-dialog" aria-label="Close date">×</button>
+            </div>
+            <div id="day-options" class="dialog-body"></div>
+            <div class="dialog-footer">
+                <div class="footer-actions">
+                    <button id="day-cancel" class="secondary-btn" type="button" data-close="day-dialog">Cancel</button>
+                    <button id="day-save" class="primary-btn" type="submit">Save activities</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="archive-dialog" aria-labelledby="archive-title">
+        <div class="dialog-heading">
+            <h2 id="archive-title">Archive</h2>
+            <button type="button" class="icon-btn" data-close="archive-dialog" aria-label="Close archive">×</button>
+        </div>
+        <div class="dialog-body">
+            <p class="muted">Archived items keep their completion history. Restore them or permanently delete their records here.</p>
+            <div id="archive-list"></div>
+        </div>
+        <div class="dialog-footer"><div class="footer-actions"><button class="primary-btn" type="button" data-close="archive-dialog">Done</button></div></div>
+    </dialog>
+
+    <script src="script.js"></script>
+</body>
+</html>
